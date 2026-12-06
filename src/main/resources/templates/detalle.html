@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Control de Cuotas y Pagos</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; color: #1f2937; }
+        .container { max-width: 1050px; margin: auto; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .header-row { display: flex; justify-content: space-between; align-items: center; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 16px 0; }
+        .stat-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 6px; text-align: center; }
+        .stat-box span { display: block; font-size: 12px; color: #64748b; }
+        .stat-box strong { font-size: 18px; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
+        th { background: #f8fafc; }
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .pendiente { background: #fef3c7; color: #b45309; }
+        .confirmada, .pagada { background: #dcfce7; color: #15803d; }
+        .form-pago { display: flex; gap: 6px; align-items: center; }
+        .form-pago select, .form-pago input { padding: 5px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 12px; }
+        .form-pago button { background: #16a34a; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+        .exito { background: #dcfce7; color: #15803d; padding: 10px; border-radius: 6px; margin-bottom: 14px; }
+        .error { background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 6px; margin-bottom: 14px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div style="margin-bottom: 12px;">
+        <a th:href="@{/panel}">&larr; Volver al panel de reservas</a>
+    </div>
+
+    <div th:if="${exito}" class="exito" th:text="${exito}"></div>
+    <div th:if="${error}" class="error" th:text="${error}"></div>
+
+    <div class="card">
+        <div class="header-row">
+            <div>
+                <h2 style="margin: 0;" th:text="'Reserva #' + ${reserva.idReserva} + ' - ' + ${reserva.deporteNombre} + ' (' + ${reserva.canchaNombre} + ')'"></h2>
+                <p style="margin: 6px 0 0; color: #4b5563;">
+                    <strong>Fecha:</strong> <span th:text="${reserva.fecha}"></span> |
+                    <strong>Horario:</strong> <span th:text="${reserva.horaInicio + ' a ' + reserva.horaFin}"></span> |
+                    <strong>Organizador:</strong> <span th:text="${reserva.organizadorNombre}"></span>
+                </p>
+            </div>
+            <div>
+                <span class="badge"
+                      th:classappend="${reserva.estado == 'CONFIRMADA'} ? 'confirmada' : 'pendiente'"
+                      th:text="'ESTADO: ' + ${reserva.estado}"></span>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                <span>Monto Total Reserva</span>
+                <strong th:text="'S/ ' + ${#numbers.formatDecimal(reserva.montoTotal, 1, 2)}"></strong>
+            </div>
+            <div class="stat-box">
+                <span>Total Recaudado</span>
+                <strong style="color: #15803d;" th:text="'S/ ' + ${#numbers.formatDecimal(recaudado, 1, 2)}"></strong>
+            </div>
+            <div class="stat-box">
+                <span>Saldo Pendiente</span>
+                <strong style="color: #b45309;" th:text="'S/ ' + ${#numbers.formatDecimal(pendiente, 1, 2)}"></strong>
+            </div>
+            <div class="stat-box">
+                <span>Cuotas Pagadas / Faltantes</span>
+                <strong th:text="${pagados} + ' pagadas / ' + ${faltantes} + ' faltan'"></strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top: 0;">Detalle de Participantes y Pago de Cuotas</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>Participante</th>
+                <th>Cuota</th>
+                <th>Estado</th>
+                <th>Detalle / Registrar Pago</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${cuotas}">
+                <td>
+                    <span th:text="${c.nombreParticipante}"></span>
+                    <strong th:if="${c.esOrganizador}" style="color: #2563eb;"> (Organizador)</strong>
+                </td>
+                <td th:text="'S/ ' + ${#numbers.formatDecimal(c.montoCuota, 1, 2)}"></td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${c.estadoPago == 'PAGADA'} ? 'pagada' : 'pendiente'"
+                          th:text="${c.estadoPago}"></span>
+                </td>
+                <td>
+                    <div th:if="${c.estadoPago == 'PAGADA'}" style="font-size: 13px; color: #374151;">
+                        <strong>Medio:</strong> <span th:text="${c.medioPago}"></span> |
+                        <strong>Op.:</strong> <span th:text="${c.numeroOperacion}"></span> |
+                        <strong>Fecha:</strong> <span th:text="${#temporals.format(c.fechaPago, 'dd/MM/yyyy HH:mm')}"></span>
+                    </div>
+
+                    <form th:if="${c.estadoPago == 'PENDIENTE'}"
+                          th:action="@{'/reservas/' + ${reserva.idReserva} + '/pagar/' + ${c.idParticipanteCuota}}"
+                          method="post" class="form-pago">
+                        <select name="medioPago" required>
+                            <option value="">Medio...</option>
+                            <option value="Yape">Yape</option>
+                            <option value="Plin">Plin</option>
+                            <option value="Transferencia">Transferencia</option>
+                            <option value="Efectivo">Efectivo</option>
+                        </select>
+                        <input type="text" name="numeroOperacion" placeholder="N° Operación" required>
+                        <button type="submit">Registrar Pago</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

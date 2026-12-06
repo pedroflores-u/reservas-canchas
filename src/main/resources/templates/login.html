@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ingreso - Reserva de Canchas</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f3f4f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: white; padding: 28px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); width: 380px; }
+        h2 { margin-top: 0; color: #1f2937; text-align: center; }
+        label { display: block; margin-top: 12px; font-weight: bold; font-size: 14px; }
+        input { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 5px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; margin-top: 18px; background: #16a34a; color: white; border: none; border-radius: 5px; font-size: 15px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #15803d; }
+        .error { background: #fee2e2; color: #b91c1c; padding: 10px; border-radius: 5px; margin-bottom: 12px; font-size: 13px; }
+        .info { margin-top: 18px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px; border-radius: 5px; font-size: 12px; color: #475569; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h2>Reserva de Canchas</h2>
+    <div th:if="${error}" class="error" th:text="${error}"></div>
+    <form th:action="@{/login}" method="post">
+        <label>Correo institucional</label>
+        <input type="email" name="email" placeholder="ejemplo@institucion.edu.pe" required>
+
+        <label>Contraseña</label>
+        <input type="password" name="password" placeholder="••••••" required>
+
+        <button type="submit">Iniciar Sesión</button>
+    </form>
+    <div class="info">
+        <strong>Usuarios de prueba (BD):</strong><br>
+        • Alumna activa: <code>lucia.ramos@institucion.edu.pe</code> / <code>123456</code><br>
+        • Profesor: <code>carlos.mendoza@institucion.edu.pe</code> / <code>123456</code><br>
+        • Alumno sin matrícula vigente: <code>diego.torres@institucion.edu.pe</code> / <code>123456</code>
+    </div>
+</div>
+</body>
+</html>

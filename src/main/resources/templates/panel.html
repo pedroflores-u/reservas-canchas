@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Panel de Reservas</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f3f4f6; margin: 0; padding: 20px; color: #1f2937; }
+        .container { max-width: 1000px; margin: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; background: #1e293b; color: white; padding: 14px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .topbar a { color: #fca5a5; text-decoration: none; font-weight: bold; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+        h3 { margin-top: 0; border-bottom: 1px solid #e5e7eb; padding-bottom: 8px; }
+        label { display: block; margin-top: 10px; font-weight: bold; font-size: 13px; }
+        select, input, textarea { width: 100%; padding: 8px; margin-top: 4px; border: 1px solid #d1d5db; border-radius: 5px; box-sizing: border-box; }
+        button { margin-top: 14px; background: #2563eb; color: white; border: none; padding: 10px 16px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; }
+        button:hover { background: #1d4ed8; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
+        th { background: #f8fafc; }
+        .error { background: #fee2e2; color: #b91c1c; padding: 12px; border-radius: 6px; margin-bottom: 16px; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .pendiente { background: #fef3c7; color: #b45309; }
+        .confirmada { background: #dcfce7; color: #15803d; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="topbar">
+        <div>
+            <strong>Organizador:</strong> <span th:text="${usuario.nombreCompleto}"></span>
+            (<span th:text="${usuario.tipoUsuario}"></span>)
+        </div>
+        <a th:href="@{/logout}">Cerrar sesión</a>
+    </div>
+
+    <div th:if="${error}" class="error" th:text="${error}"></div>
+
+    <div class="grid">
+        <div class="card">
+            <h3>1. Nueva Reserva y Participantes</h3>
+            <form th:action="@{/reservas/crear}" method="post">
+                <label>Deporte</label>
+                <select id="filtroDeporte" onchange="filtrarCanchas()" required>
+                    <option value="">-- Seleccione un deporte --</option>
+                    <option th:each="t : ${tiposCancha}" th:value="${t.idTipoCancha}" th:text="${t.nombre}"></option>
+                </select>
+
+                <label>Cancha disponible</label>
+                <select id="selectCancha" name="idCancha" required>
+                    <option value="">-- Seleccione primero un deporte --</option>
+                    <option th:each="c : ${canchas}"
+                            th:value="${c.idCancha}"
+                            th:data-tipo="${c.idTipoCancha}"
+                            th:text="${c.nombre + ' (' + c.ubicacion + ')'}">
+                    </option>
+                </select>
+
+                <label>Fecha del partido</label>
+                <input type="date" name="fecha" required>
+
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label>Hora inicio</label>
+                        <input type="time" name="horaInicio" required>
+                    </div>
+                    <div style="flex: 1;">
+                        <label>Hora fin</label>
+                        <input type="time" name="horaFin" required>
+                    </div>
+                </div>
+
+                <label>Otros participantes (uno por línea — tú ya cuentas como #1)</label>
+                <textarea name="participantes" rows="5" placeholder="Juan Pérez&#10;María Gómez&#10;Luis Díaz..."></textarea>
+
+                <button type="submit">Registrar Reserva y Generar Cuotas</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Tarifas y Límites (desde PostgreSQL)</h3>
+            <table>
+                <thead>
+                <tr>
+                    <th>Deporte</th>
+                    <th>Tarifa / hora</th>
+                    <th>Mín.</th>
+                    <th>Máx.</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="t : ${tiposCancha}">
+                    <td th:text="${t.nombre}"></td>
+                    <td th:text="'S/ ' + ${#numbers.formatDecimal(t.tarifaHora, 1, 2)}"></td>
+                    <td th:text="${t.participantesMin}"></td>
+                    <td th:text="${t.participantesMax}"></td>
+                </tr>
+                </tbody>
+            </table>
+            <p style="font-size: 13px; color: #4b5563; margin-top: 14px;">
+                <strong>Nota:</strong> El monto total se calcula multiplicando la tarifa por las horas reservadas y se divide en partes iguales entre todos los participantes (incluido el organizador).
+            </p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>Mis Reservas Registradas</h3>
+        <table>
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Deporte</th>
+                <th>Cancha</th>
+                <th>Fecha</th>
+                <th>Horario</th>
+                <th>Monto Total</th>
+                <th>Estado</th>
+                <th>Acción</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(reservas)}">
+                <td colspan="8" style="text-align: center; color: #6b7280;">Aún no has registrado reservas.</td>
+            </tr>
+            <tr th:each="r : ${reservas}">
+                <td th:text="${r.idReserva}"></td>
+                <td th:text="${r.deporteNombre}"></td>
+                <td th:text="${r.canchaNombre}"></td>
+                <td th:text="${r.fecha}"></td>
+                <td th:text="${r.horaInicio + ' - ' + r.horaFin}"></td>
+                <td th:text="'S/ ' + ${#numbers.formatDecimal(r.montoTotal, 1, 2)}"></td>
+                <td>
+                    <span class="badge"
+                          th:classappend="${r.estado == 'CONFIRMADA'} ? 'confirmada' : 'pendiente'"
+                          th:text="${r.estado}"></span>
+                </td>
+                <td>
+                    <a th:href="@{'/reservas/' + ${r.idReserva}}">Gestionar cuotas y pagos</a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const todasLasOpciones = Array.from(document.querySelectorAll('#selectCancha option[data-tipo]'));
+    function filtrarCanchas() {
+        const tipo = document.getElementById('filtroDeporte').value;
+        const select = document.getElementById('selectCancha');
+        select.innerHTML = '<option value="">-- Seleccione cancha --</option>';
+        todasLasOpciones.forEach(opt => {
+            if (opt.getAttribute('data-tipo') === tipo) {
+                select.appendChild(opt.cloneNode(true));
+            }
+        });
+    }
+</script>
+</body>
+</html>
