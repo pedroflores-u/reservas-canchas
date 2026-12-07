@@ -1,11 +1,5 @@
 package com.canchas.repository;
 
-import com.canchas.model.*;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
-import org.springframework.stereotype.Repository;
-
 import java.math.BigDecimal;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
@@ -13,6 +7,17 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.stereotype.Repository;
+
+import com.canchas.model.Cancha;
+import com.canchas.model.ParticipanteCuota;
+import com.canchas.model.Reserva;
+import com.canchas.model.TipoCancha;
+import com.canchas.model.Usuario;
 
 @Repository
 public class ReservaRepository {
